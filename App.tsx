@@ -77,10 +77,7 @@ const NAV_LINKS: { label: string; target: NavTarget }[] = [
 const MASJID_ADDRESS = '659 Lincoln Road, Windsor, Ontario N8Y-2G8';
 const MASJID_PHONE = '519-999-2561';
 const PHONE_URL = 'tel:+15199992561';
-const DIRECTIONS_URL = `https://www.google.com/maps/search/?api=1&query=${encodeURIComponent('659 Lincoln Road, Windsor, Ontario N8Y 2G8')}`;
 const HILAL_COMMITTEE_URL = 'https://hilalcommittee.com/';
-// Set EXPO_PUBLIC_DONATE_URL (e.g. in .env) to add a "Donate online" button to the Donate dialog.
-const DONATE_URL = process.env.EXPO_PUBLIC_DONATE_URL?.trim() || null;
 // Shown when the API is offline or no announcement is flagged for the banner.
 const DEFAULT_MARQUEE_TEXT = '🕌 Welcome to Masjid Noor Ul Islam — Madressa & Cultural Center of Windsor · 659 Lincoln Road · 519-999-2561';
 const NATIVE_DRIVER = Platform.OS !== 'web';
@@ -99,9 +96,7 @@ export default function App() {
   const [marqueeText, setMarqueeText] = useState<string>(DEFAULT_MARQUEE_TEXT);
   const [announcements, setAnnouncements] = useState<AnnouncementData[]>([]);
   const [homeDataStatus, setHomeDataStatus] = useState<'loading' | 'ready' | 'offline'>('loading');
-  // One modal hosts both the mobile menu and the Donate dialog, so switching between them never stacks two modals.
-  const [overlay, setOverlay] = useState<'menu' | 'donate'>('menu');
-  const [overlayVisible, setOverlayVisible] = useState(false);
+  const [menuVisible, setMenuVisible] = useState(false);
   const [ayatItem, setAyatItem] = useState<SpiritualData | null>(null);
   const [hadithItem, setHadithItem] = useState<SpiritualData | null>(null);
   const [offerings, setOfferings] = useState<OfferingData[]>(DEFAULT_OFFERINGS);
@@ -116,14 +111,10 @@ export default function App() {
   const isTablet = width >= 768 && width < 1024;
   const contentWidth = '100%';
 
-  const openOverlay = (which: 'menu' | 'donate') => {
-    setOverlay(which);
-    setOverlayVisible(true);
-  };
-  const closeOverlay = () => setOverlayVisible(false);
+  const closeMenu = () => setMenuVisible(false);
 
   const scrollToSection = (target: NavTarget) => {
-    closeOverlay();
+    closeMenu();
     if (target === 'top') {
       mainScrollRef.current?.scrollTo({ y: 0, animated: true });
       return;
@@ -203,34 +194,18 @@ export default function App() {
             </View>
           )}
 
-          {isDesktop && (
-            <View style={styles.actionButtonGroup}>
-              <TouchableOpacity style={styles.solidGoldBtn} onPress={() => openOverlay('donate')} accessibilityRole="button">
-                <MaterialCommunityIcons name="heart" size={16} color="#000000" />
-                <Text style={styles.solidGoldBtnTxt}>Donate</Text>
-              </TouchableOpacity>
-            </View>
-          )}
+          {/* Empty right-hand column: it balances the logo so the links stay centred. */}
+          {isDesktop && <View style={styles.navRightSpacer} />}
 
           {!isDesktop && (
-            <View style={styles.mobileHeaderActions}>
-              <TouchableOpacity
-                style={styles.mobileDonateBtn}
-                onPress={() => openOverlay('donate')}
-                accessibilityRole="button"
-                accessibilityLabel="Donate"
-              >
-                <MaterialCommunityIcons name="heart" size={18} color="#000000" />
-              </TouchableOpacity>
-              <TouchableOpacity
-                onPress={() => openOverlay('menu')}
-                accessibilityRole="button"
-                accessibilityLabel="Open menu"
-                hitSlop={10}
-              >
-                <Ionicons name="menu" size={32} color="#0F172A" />
-              </TouchableOpacity>
-            </View>
+            <TouchableOpacity
+              onPress={() => setMenuVisible(true)}
+              accessibilityRole="button"
+              accessibilityLabel="Open menu"
+              hitSlop={10}
+            >
+              <Ionicons name="menu" size={32} color="#0F172A" />
+            </TouchableOpacity>
           )}
         </View>
       </View>
@@ -407,26 +382,17 @@ export default function App() {
         </View>
       </ScrollView>
 
-      {/* MOBILE MENU + DONATE DIALOG */}
+      {/* MOBILE MENU */}
       <Modal
-        visible={overlayVisible}
+        visible={menuVisible}
         transparent
         animationType="fade"
-        onRequestClose={closeOverlay}
+        onRequestClose={closeMenu}
         statusBarTranslucent
       >
-        <View style={[styles.modalRoot, overlay === 'donate' && styles.modalRootCentered]}>
-          <Pressable style={styles.modalBackdrop} onPress={closeOverlay} focusable={false} aria-hidden />
-          {overlay === 'menu' ? (
-            <MenuDrawer
-              width={Math.min(320, width * 0.85)}
-              onNavigate={scrollToSection}
-              onDonate={() => setOverlay('donate')}
-              onClose={closeOverlay}
-            />
-          ) : (
-            <DonatePanel onClose={closeOverlay} />
-          )}
+        <View style={styles.modalRoot}>
+          <Pressable style={styles.modalBackdrop} onPress={closeMenu} focusable={false} aria-hidden />
+          <MenuDrawer width={Math.min(320, width * 0.85)} onNavigate={scrollToSection} onClose={closeMenu} />
         </View>
       </Modal>
     </SafeAreaView>
@@ -490,10 +456,9 @@ const AnnouncementFallback = () => (
   </View>
 );
 
-const MenuDrawer = ({ width, onNavigate, onDonate, onClose }: {
+const MenuDrawer = ({ width, onNavigate, onClose }: {
   width: number;
   onNavigate: (target: NavTarget) => void;
-  onDonate: () => void;
   onClose: () => void;
 }) => {
   const slide = useRef(new Animated.Value(1)).current;
@@ -528,11 +493,6 @@ const MenuDrawer = ({ width, onNavigate, onDonate, onClose }: {
         </TouchableOpacity>
       ))}
 
-      <TouchableOpacity style={[styles.solidGoldBtn, styles.drawerDonateBtn]} onPress={onDonate} accessibilityRole="button">
-        <MaterialCommunityIcons name="heart" size={16} color="#000000" />
-        <Text style={styles.solidGoldBtnTxt}>Donate</Text>
-      </TouchableOpacity>
-
       <View style={styles.drawerFooter}>
         <Text style={styles.drawerFooterText}>{MASJID_ADDRESS}</Text>
         <TouchableOpacity onPress={() => openLink(PHONE_URL)} accessibilityRole="link">
@@ -542,50 +502,6 @@ const MenuDrawer = ({ width, onNavigate, onDonate, onClose }: {
     </Animated.View>
   );
 };
-
-const DonatePanel = ({ onClose }: { onClose: () => void }) => (
-  <View style={styles.donateCard} accessibilityViewIsModal>
-    <TouchableOpacity style={styles.donateClose} onPress={onClose} accessibilityRole="button" accessibilityLabel="Close" hitSlop={10}>
-      <Ionicons name="close" size={24} color="#475569" />
-    </TouchableOpacity>
-
-    <View style={styles.donateIcon}>
-      <MaterialCommunityIcons name="hand-heart" size={30} color="#B45309" />
-    </View>
-    <Text style={styles.donateTitle}>Support Masjid Noor Ul Islam</Text>
-    <Text style={styles.donateIntro}>
-      Your donations keep the masjid running and support its Maktab and Ta’leem programs for the Windsor community.
-    </Text>
-
-    {DONATE_URL && (
-      <TouchableOpacity style={[styles.solidGoldBtn, styles.donatePrimaryBtn]} onPress={() => openLink(DONATE_URL)} accessibilityRole="link">
-        <MaterialCommunityIcons name="heart" size={16} color="#000000" />
-        <Text style={styles.solidGoldBtnTxt}>Donate online</Text>
-      </TouchableOpacity>
-    )}
-
-    <View style={styles.donateOption}>
-      <Ionicons name="location-outline" size={22} color="#004B39" />
-      <View style={styles.donateOptionBody}>
-        <Text style={styles.donateOptionTitle}>Give in person</Text>
-        <Text style={styles.donateOptionText}>{MASJID_ADDRESS}</Text>
-        <TouchableOpacity onPress={() => openLink(DIRECTIONS_URL)} accessibilityRole="link">
-          <Text style={styles.donateOptionLink}>Get directions →</Text>
-        </TouchableOpacity>
-      </View>
-    </View>
-
-    <View style={styles.donateOption}>
-      <Ionicons name="call-outline" size={22} color="#004B39" />
-      <View style={styles.donateOptionBody}>
-        <Text style={styles.donateOptionTitle}>Questions about giving?</Text>
-        <TouchableOpacity onPress={() => openLink(PHONE_URL)} accessibilityRole="link">
-          <Text style={styles.donateOptionLink}>Call {MASJID_PHONE}</Text>
-        </TouchableOpacity>
-      </View>
-    </View>
-  </View>
-);
 
 const MARQUEE_SPEED = 80; // pixels per second
 
@@ -735,11 +651,7 @@ const styles = StyleSheet.create({
   centerMenu: { flex: 2, flexDirection: 'row', alignItems: 'center', justifyContent: 'center' },
   menuItemDark: { color: '#0F172A', fontSize: 15, fontWeight: '600', marginHorizontal: 14, cursor: 'pointer' as any },
   
-  actionButtonGroup: { flex: 1, flexDirection: 'row', alignItems: 'center', justifyContent: 'flex-end' },
-  solidGoldBtn: { flexDirection: 'row', alignItems: 'center', backgroundColor: '#EAB308', paddingHorizontal: 18, paddingVertical: 9, borderRadius: 6, marginLeft: 10, cursor: 'pointer' as any },
-  solidGoldBtnTxt: { color: '#000000', fontSize: 14, fontWeight: '700', marginLeft: 6 },
-  mobileHeaderActions: { flexDirection: 'row', alignItems: 'center' },
-  mobileDonateBtn: { width: 38, height: 38, borderRadius: 19, backgroundColor: '#EAB308', justifyContent: 'center', alignItems: 'center', marginRight: 14 },
+  navRightSpacer: { flex: 1 },
   
   marqueeContainer: { backgroundColor: '#00261E', width: '100%', flexDirection: 'row', alignItems: 'center', borderBottomWidth: 1, borderBottomColor: '#004B39', overflow: 'hidden', height: 44 },
   marqueeBadge: { backgroundColor: '#B91C1C', paddingHorizontal: 18, height: '100%', justifyContent: 'center', alignItems: 'center', zIndex: 10 },
@@ -911,9 +823,8 @@ const styles = StyleSheet.create({
   footerLine: { width: 100, height: 1, backgroundColor: '#004B39', marginVertical: 20 },
   footerCopy: { color: '#475569', fontSize: 13 },
 
-  /* MOBILE MENU + DONATE DIALOG */
+  /* MOBILE MENU */
   modalRoot: { flex: 1 },
-  modalRootCentered: { justifyContent: 'center', alignItems: 'center', padding: 20 },
   modalBackdrop: { position: 'absolute', top: 0, right: 0, bottom: 0, left: 0, backgroundColor: 'rgba(0, 20, 15, 0.6)' },
 
   drawerPanel: {
@@ -932,30 +843,7 @@ const styles = StyleSheet.create({
   drawerTitle: { color: '#0F172A', fontSize: 17, fontWeight: '800', marginLeft: 10 },
   drawerLink: { flexDirection: 'row', justifyContent: 'space-between', alignItems: 'center', paddingVertical: 16, borderBottomWidth: 1, borderBottomColor: '#F1F5F9' },
   drawerLinkText: { color: '#0F172A', fontSize: 17, fontWeight: '600' },
-  drawerDonateBtn: { marginLeft: 0, marginTop: 24, justifyContent: 'center', paddingVertical: 13 },
   drawerFooter: { marginTop: 'auto', paddingTop: 24 },
   drawerFooterText: { color: '#64748B', fontSize: 14, lineHeight: 20 },
   drawerPhone: { color: '#166534', fontSize: 15, fontWeight: '700', marginTop: 6 },
-
-  donateCard: {
-    width: '100%',
-    maxWidth: 460,
-    backgroundColor: '#FFFFFF',
-    borderRadius: 14,
-    borderTopWidth: 6,
-    borderTopColor: '#D4AF37',
-    padding: 28,
-    alignItems: 'center',
-    ...Platform.select({ web: { boxShadow: '0 20px 50px rgba(0,0,0,0.3)' } }),
-  },
-  donateClose: { position: 'absolute', top: 14, right: 14, padding: 4 },
-  donateIcon: { width: 60, height: 60, borderRadius: 30, backgroundColor: '#FEF3C7', justifyContent: 'center', alignItems: 'center', marginBottom: 14 },
-  donateTitle: { color: '#0F172A', fontSize: 22, fontWeight: '800', textAlign: 'center', marginBottom: 10 },
-  donateIntro: { color: '#475569', fontSize: 15, lineHeight: 23, textAlign: 'center', marginBottom: 20 },
-  donatePrimaryBtn: { marginLeft: 0, marginBottom: 20, justifyContent: 'center', alignSelf: 'stretch', paddingVertical: 13 },
-  donateOption: { flexDirection: 'row', alignItems: 'flex-start', alignSelf: 'stretch', paddingVertical: 14, borderTopWidth: 1, borderTopColor: '#F1F5F9' },
-  donateOptionBody: { flex: 1, marginLeft: 14 },
-  donateOptionTitle: { color: '#0F172A', fontSize: 16, fontWeight: '700', marginBottom: 3 },
-  donateOptionText: { color: '#475569', fontSize: 14, lineHeight: 20 },
-  donateOptionLink: { color: '#166534', fontSize: 15, fontWeight: '700', marginTop: 4 },
 });
