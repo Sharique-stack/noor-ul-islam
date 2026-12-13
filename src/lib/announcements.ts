@@ -33,19 +33,26 @@ export function announcementParagraphs(item: AnnouncementData): string[] {
   return parsed.length > 0 ? parsed : splitParagraphs(item.body);
 }
 
-/** One line for the scrolling banner, e.g. "📢 Rajab 1448 AH — Moon was not sighted: …". */
-export function buildMarqueeText(item: AnnouncementData): string {
+/** One entry of the scrolling banner, e.g. "🌙 Rajab 1448 AH — Moon was not sighted: …". */
+export function marqueeEntry(item: AnnouncementData): string {
+  const icon = item.tag === 'Moon Sighting' ? '🌙' : '📢';
   const lead = [item.date_context, item.headline]
     .map((part) => part.trim())
     .filter(Boolean)
     .join(' — ');
   const body = splitParagraphs(item.body).join(' ');
-  return `📢 ${lead}${body ? `: ${body}` : ''}`;
+  return `${icon} ${lead}${body ? `: ${body}` : ''}`;
 }
 
-/** The first announcement flagged for the scrolling banner, if any. */
-export function pickMarqueeAnnouncement(items: AnnouncementData[]): AnnouncementData | null {
-  return items.find((item) => item.show_in_marquee) ?? null;
+const MARQUEE_SEPARATOR = '   •   ';
+
+/**
+ * The scrolling UPDATE banner: the notices first (such as iqamah changes), then every announcement
+ * flagged for the banner, in the API's order. Null when there is nothing to show.
+ */
+export function buildMarqueeText(items: AnnouncementData[], notices: string[] = []): string | null {
+  const entries = [...notices, ...items.filter((item) => item.show_in_marquee).map(marqueeEntry)];
+  return entries.length > 0 ? entries.join(MARQUEE_SEPARATOR) : null;
 }
 
 /** Whether the announcement reports that the moon was not sighted (styled differently). */

@@ -26,9 +26,9 @@ import {
   announcementParagraphs,
   buildMarqueeText,
   isMoonNotSighted,
-  pickMarqueeAnnouncement,
 } from './src/lib/announcements';
 import { pageFromOffset, wrapIndex } from './src/lib/carousel';
+import { daysFromResponse, findIqamahChanges, iqamahNotice, timingsWindow } from './src/lib/iqamah';
 
 interface SpiritualData {
   id: number | string;
@@ -78,7 +78,12 @@ const MASJID_ADDRESS = '659 Lincoln Road, Windsor, Ontario N8Y-2G8';
 const MASJID_PHONE = '519-999-2561';
 const PHONE_URL = 'tel:+15199992561';
 const HILAL_COMMITTEE_URL = 'https://hilalcommittee.com/';
-// Shown when the API is offline or no announcement is flagged for the banner.
+// Masjidal powers the prayer-times widget and the banner's iqamah-change notices. This is a frontend
+// key: Masjidal only answers browsers on the site addresses allowed for it in the Masjidal dashboard.
+const MASJIDAL_API_URL = 'https://api.masjidal.com';
+const MASJIDAL_API_KEY = 'msj_pk_GbjoXFGJ3IlW7n-Ubwnvs53xnzmb0OGfkiwgyTrWnG0';
+const MASJIDAL_WIDGET_ID = 'X75jYowIfSoHRax6y0mjT';
+// Shown when the banner has nothing else: no announcement flagged for it and no iqamah change.
 const DEFAULT_MARQUEE_TEXT = '🕌 Welcome to Masjid Noor Ul Islam — Madressa & Cultural Center of Windsor · 659 Lincoln Road · 519-999-2561';
 const NATIVE_DRIVER = Platform.OS !== 'web';
 
@@ -93,7 +98,7 @@ const webAriaCurrent = (current: boolean): { 'aria-current'?: boolean } =>
 
 export default function App() {
   const { width } = useWindowDimensions();
-  const [marqueeText, setMarqueeText] = useState<string>(DEFAULT_MARQUEE_TEXT);
+  const [iqamahUpdate, setIqamahUpdate] = useState<string | null>(null);
   const [announcements, setAnnouncements] = useState<AnnouncementData[]>([]);
   const [homeDataStatus, setHomeDataStatus] = useState<'loading' | 'ready' | 'offline'>('loading');
   const [menuVisible, setMenuVisible] = useState(false);
@@ -130,6 +135,7 @@ export default function App() {
   };
 
   const handleGoHome = () => scrollToSection('top');
+  const marqueeText = buildMarqueeText(announcements, iqamahUpdate ? [iqamahUpdate] : []) ?? DEFAULT_MARQUEE_TEXT;
 
   useEffect(() => {
     const fetchBackendData = async () => {
@@ -142,8 +148,6 @@ export default function App() {
         const data = await response.json();
 
         if (Array.isArray(data.announcements)) {
-          const marqueeSource = pickMarqueeAnnouncement(data.announcements);
-          if (marqueeSource) setMarqueeText(buildMarqueeText(marqueeSource));
           setAnnouncements(data.announcements);
         }
 
@@ -165,6 +169,26 @@ export default function App() {
     };
 
     fetchBackendData();
+  }, []);
+
+  // Upcoming iqamah changes for the UPDATE banner, from the same Masjidal times as the prayer widget.
+  useEffect(() => {
+    // Masjidal's frontend key needs a browser's Origin header, which the native apps don't send.
+    if (Platform.OS !== 'web') return;
+    const controller = new AbortController();
+    const now = new Date();
+    const { start, end } = timingsWindow(now);
+    fetch(`${MASJIDAL_API_URL}/timings?start_date=${start}&end_date=${end}`, {
+      headers: { 'x-api-key': MASJIDAL_API_KEY, Accept: 'application/vnd.masjidal.com.v1+json' },
+      signal: controller.signal,
+    })
+      .then((response) => (response.ok ? response.json() : Promise.reject(new Error(`HTTP ${response.status}`))))
+      .then((body) => setIqamahUpdate(iqamahNotice(findIqamahChanges(daysFromResponse(body)), now)))
+      .catch((err) => {
+        // Expected where Masjidal doesn't allow the site address (such as localhost): the banner just has no notice.
+        if (!controller.signal.aborted) console.info('Iqamah changes unavailable from Masjidal:', err?.message ?? err);
+      });
+    return () => controller.abort();
   }, []);
 
   return (
@@ -257,9 +281,9 @@ export default function App() {
                     __html: `
                       <masjidal-widget 
                         async 
-                        widget-id="X75jYowIfSoHRax6y0mjT" 
+                        widget-id="${MASJIDAL_WIDGET_ID}" 
                         type="prayer" 
-                        api-key="msj_pk_GbjoXFGJ3IlW7n-Ubwnvs53xnzmb0OGfkiwgyTrWnG0"> 
+                        api-key="${MASJIDAL_API_KEY}"> 
                       </masjidal-widget>
                     ` 
                   }} 
