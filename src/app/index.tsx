@@ -1,14 +1,11 @@
 import React, { useEffect, useRef, useState } from 'react';
-import { 
-  StyleSheet, 
-  Text, 
-  View, 
-  ScrollView, 
-  Animated, 
+import {
+  StyleSheet,
+  Text,
+  View,
+  ScrollView,
   TouchableOpacity,
-  SafeAreaView,
   Platform,
-  StatusBar,
   ImageBackground,
   useWindowDimensions,
   Image,
@@ -16,168 +13,33 @@ import {
   type NativeScrollEvent,
   type NativeSyntheticEvent,
 } from 'react-native';
+import { Link } from 'expo-router';
 import { Ionicons, MaterialCommunityIcons, FontAwesome5 } from '@expo/vector-icons';
-import { homeDataUrl } from '../lib/api';
+import { Page } from '../components/Page';
+import { sectionStyles } from '../components/sectionStyles';
 import { pageFromOffset, wrapIndex } from '../lib/carousel';
-
-interface AnnouncementData {
-  id: number;
-  headline: string;
-  tag: string;
-  date_context: string;
-  body: string;
-  button_text: string;
-  button_link: string | null;
-  show_in_marquee: boolean;
-}
-
-interface SpiritualData {
-  id: number;
-  content_type: 'Ayat' | 'Hadith';
-  arabic_text: string | null;
-  translation: string;
-  reference: string;
-}
-
-interface OfferingData {
-  id: number;
-  title: string;
-  subtitle: string;
-  description: string;
-  icon_name: string;
-}
-
-const DEFAULT_OFFERINGS: OfferingData[] = [
-  {
-    id: 1,
-    title: "Ta’leem Program: Reading Ahadeeth After Salah",
-    subtitle: "Ta’leem Program",
-    description: "The practice of reading Ahadeeth from the sayings of the Messenger of Allah (peace be upon him) takes place after each of the five daily prayers (Salah) throughout the week. This brief session, lasting approximately five minutes, is conducted every day following each prayer. The Ahadeeth are selected from renowned collections like Riyad us-Saliheen and Munthakhab Ahadeeth.",
-    icon_name: "book-open"
-  },
-  {
-    id: 2,
-    title: "Maktab Program at Masjid Noor-ul-Islam",
-    subtitle: "Maktab",
-    description: "The Maktab program at Masjid Noor-ul-Islam is designed to provide children and young Muslims with foundational Islamic education in a nurturing and spiritual environment. Our Maktab serves as an essential platform for learning and preserving Islamic knowledge, with a focus on the Quran, basic Islamic principles, and the Sunnah of the Prophet Muhammad (peace be upon him).",
-    icon_name: "graduation-cap"
-  }
-];
+import { pageTitle } from '../lib/navigation';
+import { useSiteData } from '../lib/siteData';
 
 // react-native-web drops accessibilityState, so the web gets aria-current instead
 // (React Native's prop types don't declare it, hence this helper).
 const webAriaCurrent = (current: boolean): { 'aria-current'?: boolean } =>
   Platform.OS === 'web' ? { 'aria-current': current } : {};
 
-// The backend's address is written into the site when it's built: .env.development on this computer,
-// .env.production for the live site. Without one the site shows its built-in content.
-const HOME_DATA_URL = homeDataUrl(process.env.EXPO_PUBLIC_API_URL);
-
 export default function HomePage() {
   const { width } = useWindowDimensions();
   const [activeTab, setActiveTab] = useState<'daily' | 'monthly'>('daily');
-  
-  const [marqueeText, setMarqueeText] = useState<string>(
-    "🌙 ANNOUNCEMENTS — DHU AL-HIJJAH 1447: MOON WAS SIGHTED! 1st day of Dhu Al-Hijjah 1447 AH is Monday, 18th May, 2026. Day of Arafah is May 26th & Eid al-Adha is Wednesday, May 27th."
-  );
-  const [announcements, setAnnouncements] = useState<AnnouncementData[]>([]);
-  const [ayatItem, setAyatItem] = useState<SpiritualData | null>(null);
-  const [hadithItem, setHadithItem] = useState<SpiritualData | null>(null);
-  const [offerings, setOfferings] = useState<OfferingData[]>(DEFAULT_OFFERINGS);
+  const { ayatItem, hadithItem, offerings } = useSiteData();
 
-  const mainScrollRef = useRef<ScrollView>(null);
   const isDesktop = width >= 1024;
   const isTablet = width >= 768 && width < 1024;
   // Ayat and Hadith sit side by side from tablet width up; on phones they stack.
   const spiritualSideBySide = isDesktop || isTablet;
   const contentWidth = '100%';
 
-  const handleGoHome = () => {
-    mainScrollRef.current?.scrollTo({ y: 0, animated: true });
-  };
-
-  useEffect(() => {
-    const fetchBackendData = async () => {
-      if (!HOME_DATA_URL) return;
-      try {
-        const response = await fetch(HOME_DATA_URL);
-        if (!response.ok) return;
-        const data = await response.json();
-
-        if (data.announcements && data.announcements.length > 0) {
-          const marqueeSource = data.announcements.find((a: AnnouncementData) => a.show_in_marquee);
-          if (marqueeSource) {
-            const cleanBody = marqueeSource.body.replace(/\n+/g, ' ');
-            setMarqueeText(`📢 ${marqueeSource.date_context} - ${marqueeSource.headline}: ${cleanBody}`);
-          }
-          setAnnouncements(data.announcements);
-        }
-
-        if (data.spiritual_content) {
-          const ayat = data.spiritual_content.find((s: SpiritualData) => s.content_type === 'Ayat');
-          const hadith = data.spiritual_content.find((s: SpiritualData) => s.content_type === 'Hadith');
-          if (ayat) setAyatItem(ayat);
-          if (hadith) setHadithItem(hadith);
-        }
-
-        if (data.offerings && data.offerings.length > 0) {
-          setOfferings(data.offerings);
-        }
-      } catch (err) {
-        console.warn('Django API offline, displaying default noorulislam.ca content.', err);
-      }
-    };
-
-    fetchBackendData();
-  }, []);
-
   return (
-    <SafeAreaView style={styles.safeArea}>
-      <StatusBar barStyle="light-content" backgroundColor="#003B2F" />
-      
-      {/* 1. NAVIGATION BAR */}
-      <View style={styles.navBar}>
-        <View style={styles.navInnerFull}>
-          <TouchableOpacity style={styles.logoGroup} onPress={handleGoHome} activeOpacity={0.7}>
-            <View style={styles.logoBadgeWhite}>
-              <MaterialCommunityIcons name="mosque" size={30} color="#166534" />
-            </View>
-            <View>
-              <Text style={styles.navTitleDark}>Noor Ul Islam</Text>
-              <Text style={styles.navSubtitleDark}>Windsor</Text>
-            </View>
-          </TouchableOpacity>
+    <Page title={pageTitle(null)}>
 
-          {isDesktop && (
-            <View style={styles.centerMenu}>
-              <TouchableOpacity onPress={handleGoHome}>
-                <Text style={styles.menuItemDark}>Home</Text>
-              </TouchableOpacity>
-              <Text style={styles.menuItemDark}>Prayer Timings</Text>
-              <Text style={styles.menuItemDark}>Our Facility</Text>
-              <Text style={styles.menuItemDark}>Announcements</Text>
-              <Text style={styles.menuItemDark}>Ta’leem & Maktab</Text>
-            </View>
-          )}
-
-          {isDesktop && (
-            <View style={styles.actionButtonGroup}>
-              <TouchableOpacity style={styles.solidGoldBtn}>
-                <MaterialCommunityIcons name="heart" size={16} color="#000000" />
-                <Text style={styles.solidGoldBtnTxt}>Donate</Text>
-              </TouchableOpacity>
-            </View>
-          )}
-
-          {!isDesktop && <Ionicons name="menu" size={32} color="#0F172A" />}
-        </View>
-      </View>
-
-      {/* 2. DYNAMIC MARQUEE BANNER */}
-      <MarqueeBanner key={marqueeText} message={marqueeText} screenWidth={width} />
-
-      <ScrollView ref={mainScrollRef} contentContainerStyle={styles.scrollContent} showsVerticalScrollIndicator={false}>
-        
         {/* 3. HERO SECTION */}
         <ImageBackground 
           source={require('../../assets/masjid-front.jpeg')} 
@@ -191,22 +53,26 @@ export default function HomePage() {
                 Masjid Noor Ul Islam — Madressa & Cultural Center of Windsor. A place of worship, learning, and building a strong community.
               </Text>
               <View style={styles.heroActionGroup}>
-                <TouchableOpacity style={styles.primaryHeroBtn}>
-                  <Text style={styles.primaryHeroBtnTxt}>View Prayer Times</Text>
-                </TouchableOpacity>
-                <TouchableOpacity style={styles.secondaryHeroBtn}>
-                  <Text style={styles.secondaryHeroBtnTxt}>Explore Programs</Text>
-                </TouchableOpacity>
+                <Link href="/prayer-times" asChild>
+                  <TouchableOpacity style={styles.primaryHeroBtn}>
+                    <Text style={styles.primaryHeroBtnTxt}>View Prayer Times</Text>
+                  </TouchableOpacity>
+                </Link>
+                <Link href="/programs-services" asChild>
+                  <TouchableOpacity style={styles.secondaryHeroBtn}>
+                    <Text style={styles.secondaryHeroBtnTxt}>Explore Programs</Text>
+                  </TouchableOpacity>
+                </Link>
               </View>
             </View>
           </View>
         </ImageBackground>
 
         {/* 4. PRAYER SCHEDULE SECTION */}
-        <View style={styles.sectionWhite}>
-          <View style={[styles.sectionInner, { width: contentWidth, maxWidth: 1100 }]}>
-            <View style={styles.sectionHeader}>
-              <Text style={styles.sectionTitle}>Prayer Schedule</Text>
+        <View style={sectionStyles.sectionWhite}>
+          <View style={[sectionStyles.sectionInner, { width: contentWidth, maxWidth: 1100 }]}>
+            <View style={sectionStyles.sectionHeader}>
+              <Text style={sectionStyles.sectionTitle}>Prayer Schedule</Text>
               <View style={styles.tabSwitcher}>
                 <TouchableOpacity onPress={() => setActiveTab('daily')} style={[styles.tabBtn, activeTab === 'daily' && styles.tabBtnActive]}>
                   <Text style={[styles.tabTxt, activeTab === 'daily' && styles.tabTxtActive]}>Daily</Text>
@@ -243,8 +109,8 @@ export default function HomePage() {
         </View>
 
         {/* 5. SPIRITUAL SECTION (AYAT & HADITH OF THE DAY) */}
-        <View style={styles.sectionDark}>
-          <View style={[styles.sectionInner, { width: contentWidth }]}>
+        <View style={sectionStyles.sectionDark}>
+          <View style={[sectionStyles.sectionInner, { width: contentWidth }]}>
             <View style={[styles.spiritualGrid, spiritualSideBySide && styles.spiritualGridSideBySide]}>
 
               {/* AYAT */}
@@ -295,10 +161,10 @@ export default function HomePage() {
           style={styles.sectionFacilityBg}
         >
           <View style={styles.facilityOverlay}>
-            <View style={[styles.sectionInner, { width: contentWidth, alignItems: 'center' }]}>
-              <View style={styles.sectionHeaderCenter}>
-                <Text style={styles.sectionTitleWhite}>Our Facility</Text>
-                <Text style={styles.sectionSubtitleWhite}>Masjid Noor Ul Islam & Cultural Center</Text>
+            <View style={[sectionStyles.sectionInner, { width: contentWidth, alignItems: 'center' }]}>
+              <View style={sectionStyles.sectionHeaderCenter}>
+                <Text style={sectionStyles.sectionTitleWhite}>Our Facility</Text>
+                <Text style={sectionStyles.sectionSubtitleWhite}>Masjid Noor Ul Islam & Cultural Center</Text>
               </View>
               <FacilitySlider />
             </View>
@@ -306,8 +172,8 @@ export default function HomePage() {
         </ImageBackground>
 
         {/* 7. ANNOUNCEMENTS SECTION (Right after Our Facility) */}
-        <View style={styles.sectionWhite}>
-          <View style={[styles.sectionInner, { width: contentWidth, maxWidth: 1000 }]}>
+        <View style={sectionStyles.sectionWhite}>
+          <View style={[sectionStyles.sectionInner, { width: contentWidth, maxWidth: 1000 }]}>
             <View style={styles.announcementMainCard}>
               <Text style={styles.announcementTopBanner}>ANNOUNCEMENTS</Text>
               <Text style={styles.announcementHijriTitle}>DHU AL-HIJJAH 1447</Text>
@@ -348,8 +214,8 @@ export default function HomePage() {
         </View>
 
         {/* 8. TA'LEEM & MAKTAB PROGRAMS SECTION */}
-        <View style={styles.sectionGray}>
-          <View style={[styles.sectionInner, { width: contentWidth, maxWidth: 1100 }]}>
+        <View style={sectionStyles.sectionGray}>
+          <View style={[sectionStyles.sectionInner, { width: contentWidth, maxWidth: 1100 }]}>
             <View style={[styles.programsGrid, isDesktop && styles.programsGridDesktop]}>
               {offerings.map((item) => (
                 <OfferingCard 
@@ -364,19 +230,7 @@ export default function HomePage() {
           </View>
         </View>
 
-        {/* 9. FOOTER */}
-        <View style={styles.footer}>
-          <View style={[styles.footerInner, { width: contentWidth }]}>
-            <Text style={styles.footerBrand}>NOOR UL ISLAM</Text>
-            <Text style={styles.footerAddress}>659 Lincoln Road, Windsor, Ontario N8Y-2G8</Text>
-            <Text style={styles.footerPhone}>519-999-2561</Text>
-            <View style={styles.footerLine} />
-            <Text style={styles.footerCopy}>© 2026 Islamic Center of Windsor. Built for the Community.</Text>
-          </View>
-        </View>
-
-      </ScrollView>
-    </SafeAreaView>
+    </Page>
   );
 }
 
@@ -394,39 +248,6 @@ const OfferingCard = ({ title, subtitle, desc, icon }: { title: string, subtitle
     <Text style={styles.academyDescText}>{desc}</Text>
   </View>
 );
-
-const MarqueeBanner = ({ message, screenWidth }: { message: string, screenWidth: number }) => {
-  const animatedValue = useRef(new Animated.Value(0)).current;
-  const marqueeWidth = Platform.OS === 'web' ? screenWidth * 2 : screenWidth * 3.5;
-
-  useEffect(() => {
-    Animated.loop(
-      Animated.timing(animatedValue, {
-        toValue: 1,
-        duration: 28000,
-        useNativeDriver: true,
-      })
-    ).start();
-  }, [animatedValue]);
-
-  const translateX = animatedValue.interpolate({
-    inputRange: [0, 1],
-    outputRange: [screenWidth, -marqueeWidth],
-  });
-
-  return (
-    <View style={styles.marqueeContainer}>
-      <View style={styles.marqueeBadge}>
-        <Text style={styles.marqueeBadgeTxt}>UPDATE</Text>
-      </View>
-      <View style={styles.marqueeInner}>
-        <Animated.View style={{ transform: [{ translateX }], width: marqueeWidth }}>
-          <Text style={styles.marqueeText} numberOfLines={1}>{message}</Text>
-        </Animated.View>
-      </View>
-    </View>
-  );
-};
 
 // The masjid's own photos; each label is read out by screen readers.
 const FACILITY_PHOTOS = [
@@ -514,31 +335,6 @@ const FacilitySlider = () => {
 /* --- FULL STYLES --- */
 
 const styles = StyleSheet.create({
-  safeArea: { flex: 1, backgroundColor: '#003B2F' },
-  
-  navBar: { backgroundColor: '#FFFFFF', width: '100%', zIndex: 100, borderBottomWidth: 1, borderBottomColor: '#E2E8F0', ...Platform.select({ web: { position: 'sticky', top: 0 } }) },
-  navInnerFull: { width: '100%', flexDirection: 'row', justifyContent: 'space-between', alignItems: 'center', paddingVertical: 12, paddingHorizontal: 30 },
-  
-  logoGroup: { flex: 1, flexDirection: 'row', alignItems: 'center', justifyContent: 'flex-start', cursor: 'pointer' as any },
-  logoBadgeWhite: { justifyContent: 'center', alignItems: 'center', marginRight: 10 },
-  navTitleDark: { color: '#0F172A', fontSize: 16, fontWeight: '800' },
-  navSubtitleDark: { color: '#166534', fontSize: 11, fontWeight: '600', textTransform: 'uppercase' },
-  
-  centerMenu: { flex: 2, flexDirection: 'row', alignItems: 'center', justifyContent: 'center' },
-  menuItemDark: { color: '#0F172A', fontSize: 15, fontWeight: '600', marginHorizontal: 14, cursor: 'pointer' as any },
-  
-  actionButtonGroup: { flex: 1, flexDirection: 'row', alignItems: 'center', justifyContent: 'flex-end' },
-  solidGoldBtn: { flexDirection: 'row', alignItems: 'center', backgroundColor: '#EAB308', paddingHorizontal: 18, paddingVertical: 9, borderRadius: 6, marginLeft: 10, cursor: 'pointer' as any },
-  solidGoldBtnTxt: { color: '#000000', fontSize: 14, fontWeight: '700', marginLeft: 6 },
-  
-  marqueeContainer: { backgroundColor: '#00261E', width: '100%', flexDirection: 'row', alignItems: 'center', borderBottomWidth: 1, borderBottomColor: '#004B39', overflow: 'hidden', height: 44 },
-  marqueeBadge: { backgroundColor: '#B91C1C', paddingHorizontal: 18, height: '100%', justifyContent: 'center', alignItems: 'center', zIndex: 10 },
-  marqueeBadgeTxt: { color: '#FFFFFF', fontSize: 11, fontWeight: '900', letterSpacing: 1.2 },
-  marqueeInner: { flex: 1, overflow: 'hidden', justifyContent: 'center' },
-  marqueeText: { color: '#E2E8F0', fontSize: 15, fontWeight: '500', letterSpacing: 0.5 },
-
-  scrollContent: { flexGrow: 1, alignItems: 'center' },
-
   heroContainer: { width: '100%', height: Platform.OS === 'web' ? 550 : 400, justifyContent: 'center' },
   heroOverlay: { flex: 1, backgroundColor: 'rgba(0, 38, 30, 0.75)', alignItems: 'center', justifyContent: 'center', width: '100%' },
   heroContent: { paddingHorizontal: 40, alignItems: Platform.OS === 'web' ? 'flex-start' : 'center' },
@@ -550,15 +346,6 @@ const styles = StyleSheet.create({
   primaryHeroBtnTxt: { color: '#00261E', fontSize: 16, fontWeight: 'bold' },
   secondaryHeroBtn: { backgroundColor: 'transparent', borderWidth: 2, borderColor: '#FFFFFF', paddingHorizontal: 30, paddingVertical: 14, borderRadius: 8, marginBottom: 10, cursor: 'pointer' as any },
   secondaryHeroBtnTxt: { color: '#FFFFFF', fontSize: 16, fontWeight: 'bold' },
-
-  sectionWhite: { width: '100%', backgroundColor: '#FFFFFF', alignItems: 'center', paddingVertical: 60 },
-  sectionDark: { width: '100%', backgroundColor: '#003B2F', alignItems: 'center', paddingVertical: 60 },
-  sectionGray: { width: '100%', backgroundColor: '#F8FAFC', alignItems: 'center', paddingVertical: 60 },
-  sectionInner: { paddingHorizontal: 40 },
-
-  sectionHeader: { flexDirection: 'row', justifyContent: 'space-between', alignItems: 'center', marginBottom: 25, borderBottomWidth: 2, borderBottomColor: '#F1F5F9', paddingBottom: 15 },
-  sectionHeaderCenter: { alignItems: 'center', marginBottom: 40 },
-  sectionTitle: { fontSize: 26, fontWeight: '800', color: '#0F172A' },
 
   tabSwitcher: { flexDirection: 'row', backgroundColor: '#F1F5F9', borderRadius: 8, padding: 4 },
   tabBtn: { paddingHorizontal: 16, paddingVertical: 8, borderRadius: 6 },
@@ -581,9 +368,7 @@ const styles = StyleSheet.create({
 
   sectionFacilityBg: { width: '100%' },
   facilityOverlay: { width: '100%', backgroundColor: 'rgba(0, 59, 47, 0.85)', paddingVertical: 60, alignItems: 'center' },
-  sectionTitleWhite: { fontSize: 28, fontWeight: '800', color: '#FFFFFF', marginBottom: 5 },
-  sectionSubtitleWhite: { fontSize: 16, color: '#A7F3D0', textTransform: 'uppercase', letterSpacing: 1, marginBottom: 30, textAlign: 'center' },
-  
+
   sliderContainer: { position: 'relative', borderRadius: 12, overflow: 'hidden', ...Platform.select({ web: { boxShadow: '0 15px 35px rgba(0,0,0,0.3)' } }) },
   sliderScrollView: { borderRadius: 12 },
   // box-none: only the arrows take touches, so swipes over the middle of the photo still scroll it.
@@ -694,12 +479,4 @@ const styles = StyleSheet.create({
   academySubtitleText: { color: '#D4AF37', fontSize: 14, fontWeight: '800', textTransform: 'uppercase', letterSpacing: 1 },
   academyTitleText: { fontSize: 22, fontWeight: '800', color: '#0F172A', marginBottom: 14 },
   academyDescText: { fontSize: 16, color: '#475569', lineHeight: 26 },
-
-  footer: { width: '100%', backgroundColor: '#00261E', alignItems: 'center', paddingVertical: 50 },
-  footerInner: { alignItems: 'center' },
-  footerBrand: { color: '#FFFFFF', fontSize: 20, fontWeight: '800', letterSpacing: 2, marginBottom: 10 },
-  footerAddress: { color: '#94A3B8', fontSize: 15, marginBottom: 5 },
-  footerPhone: { color: '#D4AF37', fontSize: 15, fontWeight: 'bold' },
-  footerLine: { width: 100, height: 1, backgroundColor: '#004B39', marginVertical: 20 },
-  footerCopy: { color: '#475569', fontSize: 13 },
 });
