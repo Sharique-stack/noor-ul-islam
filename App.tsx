@@ -88,6 +88,8 @@ export default function App() {
   const mainScrollRef = useRef<ScrollView>(null);
   const isDesktop = width >= 1024;
   const isTablet = width >= 768 && width < 1024;
+  // Ayat and Hadith sit side by side from tablet width up; on phones they stack.
+  const spiritualSideBySide = isDesktop || isTablet;
   const contentWidth = '100%';
 
   const handleGoHome = () => {
@@ -243,10 +245,10 @@ export default function App() {
         {/* 5. SPIRITUAL SECTION (AYAT & HADITH OF THE DAY) */}
         <View style={styles.sectionDark}>
           <View style={[styles.sectionInner, { width: contentWidth }]}>
-            <View style={styles.spiritualGrid}>
-              
+            <View style={[styles.spiritualGrid, spiritualSideBySide && styles.spiritualGridSideBySide]}>
+
               {/* AYAT */}
-              <View style={styles.spiritualCard}>
+              <View style={[styles.spiritualCard, spiritualSideBySide && styles.spiritualCardSideBySide]}>
                 <View style={styles.spiritualHeader}>
                   <FontAwesome5 name="book-open" size={18} color="#D4AF37" />
                   <Text style={styles.spiritualLabel}>Ayat of the Day</Text>
@@ -262,10 +264,10 @@ export default function App() {
                 </Text>
               </View>
 
-              <View style={isDesktop || isTablet ? styles.verticalDivider : styles.horizontalDivider} />
+              <View style={spiritualSideBySide ? styles.verticalDivider : styles.horizontalDivider} />
 
               {/* HADITH */}
-              <View style={styles.spiritualCard}>
+              <View style={[styles.spiritualCard, spiritualSideBySide && styles.spiritualCardSideBySide]}>
                 <View style={styles.spiritualHeader}>
                   <MaterialCommunityIcons name="book-check" size={20} color="#D4AF37" />
                   <Text style={styles.spiritualLabel}>Hadith of the Day</Text>
@@ -565,8 +567,10 @@ const styles = StyleSheet.create({
   tabTxtActive: { color: '#004B39' },
   masjidalContainer: { backgroundColor: '#FFFFFF', borderRadius: 12, width: '100%', minHeight: 460, borderWidth: 1, borderColor: '#E2E8F0', overflow: 'hidden', ...Platform.select({ web: { boxShadow: '0 4px 15px rgba(0,0,0,0.03)' } }) },
 
-  spiritualGrid: { flexDirection: Platform.OS === 'web' ? 'row' : 'column', alignItems: 'center', justifyContent: 'space-between' },
-  spiritualCard: { flex: 1, padding: 20, alignItems: 'center' },
+  spiritualGrid: { flexDirection: 'column', alignItems: 'center' },
+  spiritualGridSideBySide: { flexDirection: 'row', justifyContent: 'space-between' },
+  spiritualCard: { alignSelf: 'stretch', padding: 20, alignItems: 'center' },
+  spiritualCardSideBySide: { flex: 1, alignSelf: 'center' },
   spiritualHeader: { flexDirection: 'row', alignItems: 'center', marginBottom: 25 },
   spiritualLabel: { color: '#D4AF37', fontSize: 16, fontWeight: '700', textTransform: 'uppercase', letterSpacing: 2, marginLeft: 10 },
   arabicLarge: { color: '#FFFFFF', fontSize: 36, fontWeight: 'bold', textAlign: 'center', lineHeight: 55, marginBottom: 20 },
