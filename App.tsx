@@ -335,10 +335,6 @@ export default function App() {
                   for more information please visit <Text style={styles.hilalLinkUnderline}>https://hilalcommittee.com/</Text>
                 </Text>
               </TouchableOpacity>
-
-              <View style={styles.eidSalahBox}>
-                <Text style={styles.eidSalahTitle}>EID SALAH</Text>
-              </View>
             </View>
           </View>
         </View>
@@ -679,20 +675,6 @@ const styles = StyleSheet.create({
     textDecorationLine: 'underline',
     fontWeight: '800',
   },
-  eidSalahBox: {
-    width: '100%',
-    borderTopWidth: 2,
-    borderTopColor: '#F1F5F9',
-    paddingTop: 22,
-    alignItems: 'center',
-  },
-  eidSalahTitle: {
-    color: '#003B2F',
-    fontSize: 22,
-    fontWeight: '900',
-    letterSpacing: 1.5,
-  },
-
   /* TA'LEEM & MAKTAB CARDS */
   programsGrid: { width: '100%', flexDirection: 'column' },
   programsGridDesktop: { flexDirection: 'row', flexWrap: 'wrap', justifyContent: 'space-between' },
