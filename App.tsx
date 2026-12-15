@@ -17,6 +17,7 @@ import {
   type NativeSyntheticEvent,
 } from 'react-native';
 import { Ionicons, MaterialCommunityIcons, FontAwesome5 } from '@expo/vector-icons';
+import { homeDataUrl } from './src/lib/api';
 import { pageFromOffset, wrapIndex } from './src/lib/carousel';
 
 interface AnnouncementData {
@@ -68,6 +69,10 @@ const DEFAULT_OFFERINGS: OfferingData[] = [
 const webAriaCurrent = (current: boolean): { 'aria-current'?: boolean } =>
   Platform.OS === 'web' ? { 'aria-current': current } : {};
 
+// The backend's address is written into the site when it's built: .env.development on this computer,
+// .env.production for the live site. Without one the site shows its built-in content.
+const HOME_DATA_URL = homeDataUrl(process.env.EXPO_PUBLIC_API_URL);
+
 export default function App() {
   const { width } = useWindowDimensions();
   const [activeTab, setActiveTab] = useState<'daily' | 'monthly'>('daily');
@@ -91,8 +96,9 @@ export default function App() {
 
   useEffect(() => {
     const fetchBackendData = async () => {
+      if (!HOME_DATA_URL) return;
       try {
-        const response = await fetch('http://127.0.0.1:8000/api/home-data/');
+        const response = await fetch(HOME_DATA_URL);
         if (!response.ok) return;
         const data = await response.json();
 
