@@ -17,8 +17,8 @@ import {
   type NativeSyntheticEvent,
 } from 'react-native';
 import { Ionicons, MaterialCommunityIcons, FontAwesome5 } from '@expo/vector-icons';
-import { homeDataUrl } from './src/lib/api';
-import { pageFromOffset, wrapIndex } from './src/lib/carousel';
+import { homeDataUrl } from '../lib/api';
+import { pageFromOffset, wrapIndex } from '../lib/carousel';
 
 interface AnnouncementData {
   id: number;
@@ -73,7 +73,7 @@ const webAriaCurrent = (current: boolean): { 'aria-current'?: boolean } =>
 // .env.production for the live site. Without one the site shows its built-in content.
 const HOME_DATA_URL = homeDataUrl(process.env.EXPO_PUBLIC_API_URL);
 
-export default function App() {
+export default function HomePage() {
   const { width } = useWindowDimensions();
   const [activeTab, setActiveTab] = useState<'daily' | 'monthly'>('daily');
   
@@ -180,7 +180,7 @@ export default function App() {
         
         {/* 3. HERO SECTION */}
         <ImageBackground 
-          source={require('./assets/masjid-front.jpeg')} 
+          source={require('../../assets/masjid-front.jpeg')} 
           style={styles.heroContainer}
         >
           <View style={styles.heroOverlay}>
@@ -291,7 +291,7 @@ export default function App() {
 
         {/* 6. OUR FACILITY SLIDER */}
         <ImageBackground 
-          source={require('./assets/prayer-hall.jpg')} 
+          source={require('../../assets/prayer-hall.jpg')} 
           style={styles.sectionFacilityBg}
         >
           <View style={styles.facilityOverlay}>
@@ -430,10 +430,10 @@ const MarqueeBanner = ({ message, screenWidth }: { message: string, screenWidth:
 
 // The masjid's own photos; each label is read out by screen readers.
 const FACILITY_PHOTOS = [
-  { source: require('./assets/front.jpg'), label: 'Front of Masjid Noor Ul Islam' },
-  { source: require('./assets/interior.jpg'), label: 'Prayer hall ceiling and balcony' },
-  { source: require('./assets/prayer-hall.jpg'), label: 'Prayer hall with the balcony and stained-glass window' },
-  { source: require('./assets/prayer-hall-2.jpg'), label: 'Congregation in the prayer hall, seen from the balcony' },
+  { source: require('../../assets/front.jpg'), label: 'Front of Masjid Noor Ul Islam' },
+  { source: require('../../assets/interior.jpg'), label: 'Prayer hall ceiling and balcony' },
+  { source: require('../../assets/prayer-hall.jpg'), label: 'Prayer hall with the balcony and stained-glass window' },
+  { source: require('../../assets/prayer-hall-2.jpg'), label: 'Congregation in the prayer hall, seen from the balcony' },
 ];
 
 const FacilitySlider = () => {
