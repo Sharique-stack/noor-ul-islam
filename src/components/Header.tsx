@@ -1,8 +1,9 @@
 import { useState } from 'react';
 import { usePathname } from 'expo-router';
-import { Platform, Pressable, StyleSheet, Text, TouchableOpacity, View, useWindowDimensions } from 'react-native';
+import { Platform, Pressable, StyleSheet, Text, View, useWindowDimensions } from 'react-native';
 import { Ionicons, MaterialCommunityIcons } from '@expo/vector-icons';
 import { HEADER_PAGES, SITE_PAGES } from '../lib/navigation';
+import { LinkTarget } from './LinkTarget';
 import { SiteLink } from './SiteLink';
 
 export function Header() {
@@ -18,7 +19,7 @@ export function Header() {
     <View style={styles.navBar}>
       <View style={styles.navInnerFull}>
         <SiteLink path="/" asChild onPress={closeMenu}>
-          <TouchableOpacity style={styles.logoGroup} activeOpacity={0.7}>
+          <LinkTarget style={styles.logoGroup} activeOpacity={0.7}>
             <View style={styles.logoBadgeWhite}>
               <MaterialCommunityIcons name="mosque" size={30} color="#166534" />
             </View>
@@ -26,7 +27,7 @@ export function Header() {
               <Text style={styles.navTitleDark}>Noor Ul Islam</Text>
               <Text style={styles.navSubtitleDark}>Windsor</Text>
             </View>
-          </TouchableOpacity>
+          </LinkTarget>
         </SiteLink>
 
         {isDesktop && (

@@ -3,7 +3,6 @@ import {
   StyleSheet,
   Text,
   View,
-  TouchableOpacity,
   Platform,
   ImageBackground,
   useWindowDimensions,
@@ -13,6 +12,7 @@ import { MaterialCommunityIcons, FontAwesome5 } from '@expo/vector-icons';
 import { AnnouncementCard } from '../components/AnnouncementCard';
 import { FacilityBackdrop, FacilitySlider } from '../components/FacilitySlider';
 import { OfferingCard } from '../components/OfferingCard';
+import { LinkTarget } from '../components/LinkTarget';
 import { Page } from '../components/Page';
 import { PrayerSchedule } from '../components/PrayerSchedule';
 import { sectionStyles } from '../components/sectionStyles';
@@ -46,14 +46,14 @@ export default function HomePage() {
               </Text>
               <View style={styles.heroActionGroup}>
                 <Link href="/prayer-times" asChild>
-                  <TouchableOpacity style={styles.primaryHeroBtn}>
+                  <LinkTarget style={styles.primaryHeroBtn}>
                     <Text style={styles.primaryHeroBtnTxt}>View Prayer Times</Text>
-                  </TouchableOpacity>
+                  </LinkTarget>
                 </Link>
                 <Link href="/programs-services" asChild>
-                  <TouchableOpacity style={styles.secondaryHeroBtn}>
+                  <LinkTarget style={styles.secondaryHeroBtn}>
                     <Text style={styles.secondaryHeroBtnTxt}>Explore Programs</Text>
-                  </TouchableOpacity>
+                  </LinkTarget>
                 </Link>
               </View>
             </View>
