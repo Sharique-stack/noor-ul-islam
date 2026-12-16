@@ -16,6 +16,7 @@ import {
 import { Link } from 'expo-router';
 import { Ionicons, MaterialCommunityIcons, FontAwesome5 } from '@expo/vector-icons';
 import { Page } from '../components/Page';
+import { PrayerSchedule } from '../components/PrayerSchedule';
 import { sectionStyles } from '../components/sectionStyles';
 import { pageFromOffset, wrapIndex } from '../lib/carousel';
 import { pageTitle } from '../lib/navigation';
@@ -28,7 +29,6 @@ const webAriaCurrent = (current: boolean): { 'aria-current'?: boolean } =>
 
 export default function HomePage() {
   const { width } = useWindowDimensions();
-  const [activeTab, setActiveTab] = useState<'daily' | 'monthly'>('daily');
   const { ayatItem, hadithItem, offerings } = useSiteData();
 
   const isDesktop = width >= 1024;
@@ -70,42 +70,7 @@ export default function HomePage() {
 
         {/* 4. PRAYER SCHEDULE SECTION */}
         <View style={sectionStyles.sectionWhite}>
-          <View style={[sectionStyles.sectionInner, { width: contentWidth, maxWidth: 1100 }]}>
-            <View style={sectionStyles.sectionHeader}>
-              <Text style={sectionStyles.sectionTitle}>Prayer Schedule</Text>
-              <View style={styles.tabSwitcher}>
-                <TouchableOpacity onPress={() => setActiveTab('daily')} style={[styles.tabBtn, activeTab === 'daily' && styles.tabBtnActive]}>
-                  <Text style={[styles.tabTxt, activeTab === 'daily' && styles.tabTxtActive]}>Daily</Text>
-                </TouchableOpacity>
-                <TouchableOpacity onPress={() => setActiveTab('monthly')} style={[styles.tabBtn, activeTab === 'monthly' && styles.tabBtnActive]}>
-                  <Text style={[styles.tabTxt, activeTab === 'monthly' && styles.tabTxtActive]}>Monthly</Text>
-                </TouchableOpacity>
-              </View>
-            </View>
-
-            <View style={styles.masjidalContainer}>
-              {Platform.OS === 'web' ? (
-                <div 
-                  style={{ width: '100%', height: '100%', minHeight: 460 }}
-                  dangerouslySetInnerHTML={{ 
-                    __html: `
-                      <masjidal-widget 
-                        async 
-                        widget-id="X75jYowIfSoHRax6y0mjT" 
-                        type="prayer" 
-                        api-key="msj_pk_GbjoXFGJ3IlW7n-Ubwnvs53xnzmb0OGfkiwgyTrWnG0"> 
-                      </masjidal-widget>
-                    ` 
-                  }} 
-                />
-              ) : (
-                <View style={{ padding: 40, alignItems: 'center' }}>
-                  <Ionicons name="calendar-outline" size={32} color="#004B39" />
-                  <Text style={{ fontSize: 18, fontWeight: 'bold', color: '#0F172A', marginTop: 10 }}>Live Prayer Times</Text>
-                </View>
-              )}
-            </View>
-          </View>
+          <PrayerSchedule />
         </View>
 
         {/* 5. SPIRITUAL SECTION (AYAT & HADITH OF THE DAY) */}
@@ -347,12 +312,6 @@ const styles = StyleSheet.create({
   secondaryHeroBtn: { backgroundColor: 'transparent', borderWidth: 2, borderColor: '#FFFFFF', paddingHorizontal: 30, paddingVertical: 14, borderRadius: 8, marginBottom: 10, cursor: 'pointer' as any },
   secondaryHeroBtnTxt: { color: '#FFFFFF', fontSize: 16, fontWeight: 'bold' },
 
-  tabSwitcher: { flexDirection: 'row', backgroundColor: '#F1F5F9', borderRadius: 8, padding: 4 },
-  tabBtn: { paddingHorizontal: 16, paddingVertical: 8, borderRadius: 6 },
-  tabBtnActive: { backgroundColor: '#FFFFFF', shadowColor: '#000', shadowOpacity: 0.1, shadowRadius: 3, elevation: 2 },
-  tabTxt: { fontSize: 14, fontWeight: '700', color: '#64748B' },
-  tabTxtActive: { color: '#004B39' },
-  masjidalContainer: { backgroundColor: '#FFFFFF', borderRadius: 12, width: '100%', minHeight: 460, borderWidth: 1, borderColor: '#E2E8F0', overflow: 'hidden', ...Platform.select({ web: { boxShadow: '0 4px 15px rgba(0,0,0,0.03)' } }) },
 
   spiritualGrid: { flexDirection: 'column', alignItems: 'center' },
   spiritualGridSideBySide: { flexDirection: 'row', justifyContent: 'space-between' },
