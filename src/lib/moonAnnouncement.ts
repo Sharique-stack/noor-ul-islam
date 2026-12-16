@@ -19,4 +19,8 @@ export const MOON_ANNOUNCEMENT = {
 
   // Optional extra paragraph (for example Eid dates). Use '' to leave it out.
   extra: '',
+
+  // The one-line message that scrolls in the red UPDATE banner at the top of every page.
+  bannerText:
+    '🌙 RAJAB 1448: MOON WAS NOT SIGHTED. Jumada al-Thani completes 30 days, so the 1st day of Rajab 1448 AH is Friday, 11th December 2026.',
 };

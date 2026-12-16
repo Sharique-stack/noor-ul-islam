@@ -1,4 +1,5 @@
 import { createContext, useContext, useEffect, useMemo, useState, type ReactNode } from 'react';
+import { MOON_ANNOUNCEMENT } from './moonAnnouncement';
 import { homeDataUrl } from './api';
 
 export interface AnnouncementData {
@@ -45,8 +46,8 @@ export const DEFAULT_OFFERINGS: OfferingData[] = [
   }
 ];
 
-export const DEFAULT_MARQUEE_TEXT =
-  "🌙 ANNOUNCEMENTS — DHU AL-HIJJAH 1447: MOON WAS SIGHTED! 1st day of Dhu Al-Hijjah 1447 AH is Monday, 18th May, 2026. Day of Arafah is May 26th & Eid al-Adha is Wednesday, May 27th.";
+// The banner's own text lives in src/lib/moonAnnouncement.ts, next to the monthly announcement.
+export const DEFAULT_MARQUEE_TEXT = MOON_ANNOUNCEMENT.bannerText;
 
 // The backend's address is written into the site when it's built: .env.development on this computer,
 // .env.production for the live site. Without one the site shows its built-in content.

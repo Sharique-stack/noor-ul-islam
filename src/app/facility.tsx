@@ -9,7 +9,7 @@ import { pageTitle } from '../lib/navigation';
 export default function FacilityPage() {
   const { width } = useWindowDimensions();
   const wide = width >= 1024;
-  const cardStyle = wide ? { width: '31.5%' as const } : undefined;
+  const cardStyle = wide ? { width: '48.5%' as const } : undefined;
 
   return (
     <Page title={pageTitle('Our Facility')}>
@@ -25,10 +25,6 @@ export default function FacilityPage() {
             </InfoCard>
             <InfoCard icon="hand-holding-water" title="Wudu Area" style={cardStyle}>
               A spacious ablution area, so everyone can prepare for salah in comfort.
-            </InfoCard>
-            <InfoCard icon="church" title="From Church to Masjid" style={cardStyle}>
-              The building at 659 Lincoln Road was once a church. It has been transformed into Noor-ul-Islam Masjid, a
-              place of worship and learning for Windsor.
             </InfoCard>
           </View>
         </View>
