@@ -1,8 +1,9 @@
-import { useEffect, useRef } from 'react';
+import { useEffect, useState } from 'react';
 import { Animated, Platform, StyleSheet, Text, View } from 'react-native';
 
 export const MarqueeBanner = ({ message, screenWidth }: { message: string, screenWidth: number }) => {
-  const animatedValue = useRef(new Animated.Value(0)).current;
+  // Created once per banner (the layout re-keys the banner when its message changes).
+  const [animatedValue] = useState(() => new Animated.Value(0));
   const marqueeWidth = Platform.OS === 'web' ? screenWidth * 2 : screenWidth * 3.5;
 
   useEffect(() => {
@@ -10,7 +11,8 @@ export const MarqueeBanner = ({ message, screenWidth }: { message: string, scree
       Animated.timing(animatedValue, {
         toValue: 1,
         duration: 28000,
-        useNativeDriver: true,
+        // The web has no native driver; with it on there, the loop stops after one pass.
+        useNativeDriver: Platform.OS !== 'web',
       })
     ).start();
   }, [animatedValue]);

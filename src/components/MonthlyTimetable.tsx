@@ -62,7 +62,7 @@ export function MonthlyTimetable() {
   if (state.status === 'failed') {
     return (
       <View style={styles.message}>
-        <Text style={styles.messageText}>This month's timetable couldn't be loaded here.</Text>
+        <Text style={styles.messageText}>{"This month's timetable couldn't be loaded here."}</Text>
         <Text style={styles.messageLink} {...externalLinkProps(MONTHLY_CALENDAR_URL, true)}>
           Open the monthly calendar on noorulislam.ca
         </Text>
