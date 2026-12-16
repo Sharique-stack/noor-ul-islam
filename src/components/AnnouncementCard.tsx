@@ -1,38 +1,37 @@
 import React from 'react';
 import { Platform, StyleSheet, Text, TouchableOpacity, View } from 'react-native';
+import { MOON_ANNOUNCEMENT } from '../lib/moonAnnouncement';
 import { externalLinkProps } from '../lib/webLink';
 
 const HILAL_URL = 'https://hilalcommittee.com/';
 
 // The moon-sighting announcement shown on the home and Announcements pages.
+// Its wording lives in src/lib/moonAnnouncement.ts.
 export function AnnouncementCard() {
+  const m = MOON_ANNOUNCEMENT;
   return (
     <View style={styles.announcementMainCard}>
       <Text style={styles.announcementTopBanner}>ANNOUNCEMENTS</Text>
-      <Text style={styles.announcementHijriTitle}>DHU AL-HIJJAH 1447</Text>
+      <Text style={styles.announcementHijriTitle}>{m.monthTitle}</Text>
       <Text style={styles.announcementItalicSub}>Moonsighting update</Text>
-      
+
       <Text style={styles.announcementGreeting}>Assalamu-Alaikum</Text>
-      
+
       <View style={styles.moonSightedBadge}>
-        <Text style={styles.moonSightedBadgeText}>MOON WAS SIGHTED</Text>
+        <Text style={styles.moonSightedBadgeText}>
+          {m.moonSighted ? 'MOON WAS SIGHTED' : 'MOON WAS NOT SIGHTED'}
+        </Text>
       </View>
 
-      <Text style={styles.announcementParagraph}>
-        The crescent moon to commence the month of Dhu Al-Hijjah 1447 AH was looked for after the sunset on Sunday, 17th May 2026. Reports from committees confirm that the moon was sighted.
-      </Text>
+      <Text style={styles.announcementParagraph}>{m.lookedFor}</Text>
 
       <Text style={styles.announcementCommitteeTitle}>
         THE HILAL COMMITTEE OF TORONTO & VICINITY
       </Text>
 
-      <Text style={styles.announcementParagraph}>
-        has accepted these reports and has declared that the month of Dhu Al-Qa’dah 1447 AH will complete 29 days. Therefore, the 1st day of Dhu Al-Hijjah 1447 AH will be on Monday, 18th May, 2026.
-      </Text>
+      <Text style={styles.announcementParagraph}>{m.decision}</Text>
 
-      <Text style={styles.announcementParagraph}>
-        The 9th of Dhul Hijjah (Day of Arafah) is on May 26th, and 10th Dhul Hijjah (Eid al Adha) is on May 27th. As the celebration lasts for 3 days after the day of Eid, Eid al-Adha begins on Wednesday May 27th, it will end on Friday May 29th.
-      </Text>
+      {m.extra ? <Text style={styles.announcementParagraph}>{m.extra}</Text> : null}
 
       <TouchableOpacity style={styles.hilalLinkRow} {...externalLinkProps(HILAL_URL, true)}>
         <Text style={styles.hilalLinkText}>
