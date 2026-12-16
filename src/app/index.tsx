@@ -1,31 +1,22 @@
-import React, { useEffect, useRef, useState } from 'react';
+import React from 'react';
 import {
   StyleSheet,
   Text,
   View,
-  ScrollView,
   TouchableOpacity,
   Platform,
   ImageBackground,
   useWindowDimensions,
-  Image,
-  Linking,
-  type NativeScrollEvent,
-  type NativeSyntheticEvent,
 } from 'react-native';
 import { Link } from 'expo-router';
-import { Ionicons, MaterialCommunityIcons, FontAwesome5 } from '@expo/vector-icons';
+import { MaterialCommunityIcons, FontAwesome5 } from '@expo/vector-icons';
+import { AnnouncementCard } from '../components/AnnouncementCard';
+import { FacilityBackdrop, FacilitySlider } from '../components/FacilitySlider';
 import { Page } from '../components/Page';
 import { PrayerSchedule } from '../components/PrayerSchedule';
 import { sectionStyles } from '../components/sectionStyles';
-import { pageFromOffset, wrapIndex } from '../lib/carousel';
 import { pageTitle } from '../lib/navigation';
 import { useSiteData } from '../lib/siteData';
-
-// react-native-web drops accessibilityState, so the web gets aria-current instead
-// (React Native's prop types don't declare it, hence this helper).
-const webAriaCurrent = (current: boolean): { 'aria-current'?: boolean } =>
-  Platform.OS === 'web' ? { 'aria-current': current } : {};
 
 export default function HomePage() {
   const { width } = useWindowDimensions();
@@ -121,60 +112,20 @@ export default function HomePage() {
         </View>
 
         {/* 6. OUR FACILITY SLIDER */}
-        <ImageBackground 
-          source={require('../../assets/prayer-hall.jpg')} 
-          style={styles.sectionFacilityBg}
-        >
-          <View style={styles.facilityOverlay}>
-            <View style={[sectionStyles.sectionInner, { width: contentWidth, alignItems: 'center' }]}>
-              <View style={sectionStyles.sectionHeaderCenter}>
-                <Text style={sectionStyles.sectionTitleWhite}>Our Facility</Text>
-                <Text style={sectionStyles.sectionSubtitleWhite}>Masjid Noor Ul Islam & Cultural Center</Text>
-              </View>
-              <FacilitySlider />
+        <FacilityBackdrop>
+          <View style={[sectionStyles.sectionInner, { width: contentWidth, alignItems: 'center' }]}>
+            <View style={sectionStyles.sectionHeaderCenter}>
+              <Text style={sectionStyles.sectionTitleWhite}>Our Facility</Text>
+              <Text style={sectionStyles.sectionSubtitleWhite}>Masjid Noor Ul Islam & Cultural Center</Text>
             </View>
+            <FacilitySlider />
           </View>
-        </ImageBackground>
+        </FacilityBackdrop>
 
         {/* 7. ANNOUNCEMENTS SECTION (Right after Our Facility) */}
         <View style={sectionStyles.sectionWhite}>
           <View style={[sectionStyles.sectionInner, { width: contentWidth, maxWidth: 1000 }]}>
-            <View style={styles.announcementMainCard}>
-              <Text style={styles.announcementTopBanner}>ANNOUNCEMENTS</Text>
-              <Text style={styles.announcementHijriTitle}>DHU AL-HIJJAH 1447</Text>
-              <Text style={styles.announcementItalicSub}>Moonsighting update</Text>
-              
-              <Text style={styles.announcementGreeting}>Assalamu-Alaikum</Text>
-              
-              <View style={styles.moonSightedBadge}>
-                <Text style={styles.moonSightedBadgeText}>MOON WAS SIGHTED</Text>
-              </View>
-
-              <Text style={styles.announcementParagraph}>
-                The crescent moon to commence the month of Dhu Al-Hijjah 1447 AH was looked for after the sunset on Sunday, 17th May 2026. Reports from committees confirm that the moon was sighted.
-              </Text>
-
-              <Text style={styles.announcementCommitteeTitle}>
-                THE HILAL COMMITTEE OF TORONTO & VICINITY
-              </Text>
-
-              <Text style={styles.announcementParagraph}>
-                has accepted these reports and has declared that the month of Dhu Al-Qa’dah 1447 AH will complete 29 days. Therefore, the 1st day of Dhu Al-Hijjah 1447 AH will be on Monday, 18th May, 2026.
-              </Text>
-
-              <Text style={styles.announcementParagraph}>
-                The 9th of Dhul Hijjah (Day of Arafah) is on May 26th, and 10th Dhul Hijjah (Eid al Adha) is on May 27th. As the celebration lasts for 3 days after the day of Eid, Eid al-Adha begins on Wednesday May 27th, it will end on Friday May 29th.
-              </Text>
-
-              <TouchableOpacity 
-                style={styles.hilalLinkRow} 
-                onPress={() => Linking.openURL('https://hilalcommittee.com/')}
-              >
-                <Text style={styles.hilalLinkText}>
-                  for more information please visit <Text style={styles.hilalLinkUnderline}>https://hilalcommittee.com/</Text>
-                </Text>
-              </TouchableOpacity>
-            </View>
+            <AnnouncementCard />
           </View>
         </View>
 
@@ -214,89 +165,6 @@ const OfferingCard = ({ title, subtitle, desc, icon }: { title: string, subtitle
   </View>
 );
 
-// The masjid's own photos; each label is read out by screen readers.
-const FACILITY_PHOTOS = [
-  { source: require('../../assets/front.jpg'), label: 'Front of Masjid Noor Ul Islam' },
-  { source: require('../../assets/interior.jpg'), label: 'Prayer hall ceiling and balcony' },
-  { source: require('../../assets/prayer-hall.jpg'), label: 'Prayer hall with the balcony and stained-glass window' },
-  { source: require('../../assets/prayer-hall-2.jpg'), label: 'Congregation in the prayer hall, seen from the balcony' },
-];
-
-const FacilitySlider = () => {
-  const scrollViewRef = useRef<ScrollView>(null);
-  const pageRef = useRef(0);
-  const [page, setPage] = useState(0);
-  const { width } = useWindowDimensions();
-  const isDesktop = width >= 1024;
-  const slideWidth = isDesktop ? 800 : width * 0.9;
-  const slideHeight = isDesktop ? 450 : 250;
-  const count = FACILITY_PHOTOS.length;
-
-  const goTo = (index: number) => {
-    scrollViewRef.current?.scrollTo({ x: wrapIndex(index, count) * slideWidth, animated: true });
-  };
-
-  // The scroll position decides the current photo, so arrows, dots and swipes always agree.
-  const handleScroll = (event: NativeSyntheticEvent<NativeScrollEvent>) => {
-    const current = pageFromOffset(event.nativeEvent.contentOffset.x, slideWidth, count);
-    if (current !== pageRef.current) {
-      pageRef.current = current;
-      setPage(current);
-    }
-  };
-
-  // Keep the same photo in view when the slide width changes (window resize or rotation).
-  useEffect(() => {
-    scrollViewRef.current?.scrollTo({ x: pageRef.current * slideWidth, animated: false });
-  }, [slideWidth]);
-
-  return (
-    <View style={[styles.sliderContainer, { width: slideWidth }]}>
-      <ScrollView
-        ref={scrollViewRef}
-        horizontal
-        pagingEnabled
-        showsHorizontalScrollIndicator={false}
-        onScroll={handleScroll}
-        scrollEventThrottle={16}
-        style={styles.sliderScrollView}
-      >
-        {FACILITY_PHOTOS.map((photo) => (
-          <Image
-            key={photo.label}
-            source={photo.source}
-            accessibilityLabel={photo.label}
-            style={{ width: slideWidth, height: slideHeight }}
-            resizeMode="cover"
-          />
-        ))}
-      </ScrollView>
-      <View style={styles.sliderControls}>
-        <TouchableOpacity style={styles.arrowButton} onPress={() => goTo(page - 1)} accessibilityRole="button" accessibilityLabel="Previous photo">
-          <Text style={styles.arrowText}>❮</Text>
-        </TouchableOpacity>
-        <TouchableOpacity style={styles.arrowButton} onPress={() => goTo(page + 1)} accessibilityRole="button" accessibilityLabel="Next photo">
-          <Text style={styles.arrowText}>❯</Text>
-        </TouchableOpacity>
-      </View>
-      <View style={styles.sliderDots}>
-        {FACILITY_PHOTOS.map((photo, index) => (
-          <TouchableOpacity
-            key={photo.label}
-            onPress={() => goTo(index)}
-            accessibilityRole="button"
-            accessibilityLabel={`Photo ${index + 1} of ${count}: ${photo.label}`}
-            accessibilityState={{ selected: index === page }}
-            {...webAriaCurrent(index === page)}
-            hitSlop={{ top: 10, bottom: 10, left: 5, right: 5 }}
-            style={[styles.sliderDot, index === page && styles.sliderDotActive]}
-          />
-        ))}
-      </View>
-    </View>
-  );
-};
-
 /* --- FULL STYLES --- */
 
 const styles = StyleSheet.create({
@@ -325,110 +193,6 @@ const styles = StyleSheet.create({
   verticalDivider: { width: 1, height: '80%', backgroundColor: 'rgba(255,255,255,0.1)', marginHorizontal: 20 },
   horizontalDivider: { width: '80%', height: 1, backgroundColor: 'rgba(255,255,255,0.1)', marginVertical: 30 },
 
-  sectionFacilityBg: { width: '100%' },
-  facilityOverlay: { width: '100%', backgroundColor: 'rgba(0, 59, 47, 0.85)', paddingVertical: 60, alignItems: 'center' },
-
-  sliderContainer: { position: 'relative', borderRadius: 12, overflow: 'hidden', ...Platform.select({ web: { boxShadow: '0 15px 35px rgba(0,0,0,0.3)' } }) },
-  sliderScrollView: { borderRadius: 12 },
-  // box-none: only the arrows take touches, so swipes over the middle of the photo still scroll it.
-  sliderControls: { position: 'absolute', top: '50%', width: '100%', flexDirection: 'row', justifyContent: 'space-between', paddingHorizontal: 15, transform: [{ translateY: -25 }], pointerEvents: 'box-none' },
-  sliderDots: { position: 'absolute', bottom: 14, left: 0, right: 0, flexDirection: 'row', justifyContent: 'center', alignItems: 'center', pointerEvents: 'box-none' },
-  sliderDot: { width: 9, height: 9, borderRadius: 5, backgroundColor: 'rgba(255, 255, 255, 0.6)', marginHorizontal: 5, ...Platform.select({ web: { cursor: 'pointer', boxShadow: '0 1px 3px rgba(0,0,0,0.4)' } }) },
-  sliderDotActive: { width: 24, backgroundColor: '#D4AF37' },
-  arrowButton: { width: 50, height: 50, backgroundColor: 'rgba(255, 255, 255, 0.9)', borderRadius: 25, justifyContent: 'center', alignItems: 'center', ...Platform.select({ web: { cursor: 'pointer', boxShadow: '0 4px 10px rgba(0,0,0,0.2)' } }) },
-  arrowText: { fontSize: 24, fontWeight: '900', color: '#003B2F' },
-
-  /* ANNOUNCEMENTS AFTER FACILITY */
-  announcementMainCard: {
-    backgroundColor: '#FFFFFF',
-    borderRadius: 14,
-    padding: Platform.OS === 'web' ? 45 : 25,
-    borderWidth: 1,
-    borderColor: '#E2E8F0',
-    borderTopWidth: 6,
-    borderTopColor: '#D4AF37',
-    alignItems: 'center',
-    ...Platform.select({ web: { boxShadow: '0 12px 35px rgba(0,0,0,0.06)' } })
-  },
-  announcementTopBanner: {
-    color: '#004B39',
-    fontSize: 28,
-    fontWeight: '900',
-    letterSpacing: 2,
-    marginBottom: 8,
-    textAlign: 'center',
-  },
-  announcementHijriTitle: {
-    color: '#0F172A',
-    fontSize: 22,
-    fontWeight: '800',
-    letterSpacing: 1,
-    marginBottom: 6,
-    textAlign: 'center',
-  },
-  announcementItalicSub: {
-    color: '#475569',
-    fontSize: 18,
-    fontStyle: 'italic',
-    fontWeight: '600',
-    marginBottom: 16,
-    textAlign: 'center',
-  },
-  announcementGreeting: {
-    color: '#0F172A',
-    fontSize: 18,
-    fontWeight: '700',
-    marginBottom: 14,
-    textAlign: 'center',
-  },
-  moonSightedBadge: {
-    backgroundColor: '#FEF3C7',
-    borderWidth: 1,
-    borderColor: '#F59E0B',
-    paddingHorizontal: 22,
-    paddingVertical: 8,
-    borderRadius: 8,
-    marginBottom: 22,
-  },
-  moonSightedBadgeText: {
-    color: '#B45309',
-    fontSize: 18,
-    fontWeight: '900',
-    fontStyle: 'italic',
-    letterSpacing: 1.2,
-  },
-  announcementParagraph: {
-    color: '#334155',
-    fontSize: 16,
-    lineHeight: 27,
-    textAlign: 'center',
-    maxWidth: 780,
-    marginBottom: 18,
-  },
-  announcementCommitteeTitle: {
-    color: '#003B2F',
-    fontSize: 17,
-    fontWeight: '900',
-    letterSpacing: 0.8,
-    textAlign: 'center',
-    marginBottom: 10,
-  },
-  hilalLinkRow: {
-    marginTop: 6,
-    marginBottom: 28,
-    cursor: 'pointer' as any,
-  },
-  hilalLinkText: {
-    color: '#0F172A',
-    fontSize: 16,
-    fontWeight: '600',
-    textAlign: 'center',
-  },
-  hilalLinkUnderline: {
-    color: '#166534',
-    textDecorationLine: 'underline',
-    fontWeight: '800',
-  },
   /* TA'LEEM & MAKTAB CARDS */
   programsGrid: { width: '100%', flexDirection: 'column' },
   programsGridDesktop: { flexDirection: 'row', flexWrap: 'wrap', justifyContent: 'space-between' },
